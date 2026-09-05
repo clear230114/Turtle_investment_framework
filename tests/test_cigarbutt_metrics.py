@@ -316,6 +316,8 @@ class TestAnalyzerOffline:
         assert metrics["latest_fcf"] == pytest.approx(5e8)
         assert metrics["ocf_3y_positive"] is True
         assert metrics["pillar2"] is True
+        # FCF 股息覆盖率 = 5亿 ÷ (0.4 元 × 90亿股) ≈ 1.39——除号必须作用于股息总额
+        assert metrics["fcf_cover"] == pytest.approx(5e8 / (0.4 * 9e9), rel=1e-6)
 
     def test_a_type_core_pass(self, metrics):
         # dv_ttm=6.0 ≥ 4、pb=0.45 ≤ 0.5、连续派息 ≥ 5 年 → A 型核心条件成立

@@ -575,7 +575,9 @@ class CigarButtAnalyzer:
             m["payout_pct"] = None
         annual_fcf_year = int(m["annual_period"][:4]) if m["annual_period"][:4].isdigit() else None
         annual_dps = dps_by_year.get(annual_fcf_year) if annual_fcf_year else None
-        m["fcf_cover"] = (latest_fcf / annual_dps * m["shares"]
+        # FCF 股息覆盖率 = FCF ÷ 股息总额；股息总额 = DPS × 股数（除号必须带括号，
+        # 否则变成 (FCF÷DPS)×股数，量级爆炸）
+        m["fcf_cover"] = (latest_fcf / (annual_dps * m["shares"])
                           if latest_fcf and annual_dps and annual_dps > 0 and m["shares"]
                           else None)
         m["a_type"] = a_type_prescreen(m["dv_ttm"], m["pb"], m["div_streak"])

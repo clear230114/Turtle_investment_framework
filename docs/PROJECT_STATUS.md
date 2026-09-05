@@ -358,7 +358,25 @@ FUYAO_MIGRATION §4 / §7，这里只记最要紧的：
    实际行为与预期不同：快照并未为空判 SKIP，而是返回上一交易日（20260904）
    数据，600519 自检的单位锚以 0.999 通过。盘中验证仍值得做一次（确认盘中
    快照的 circ_mv 与 total_mv 同源可比），优先级不高。
-4. **v2.0-rc 路线图**（README 里已列）：烟蒂策略接入 shared 模块 + 端到端调优。
+4. **v2.0-rc：烟蒂策略接入 shared 模块——核心已完成（2026-09-05）。**
+   `ciguttprepare/烟蒂股分析Prompt_v1.7.md`（1962 行单文件）按 turtle 模式拆分为
+   `strategies/cigarbutt/`（coordinator + phase3_assessment + references×2 +
+   `/cigarbutt-analysis` 命令），`[COMPUTABLE]` 下沉到 Python：
+   `scripts/cigarbutt_metrics.py`（T0/T1/T2 资产垫、FCF/资产烧损率、A 型预筛与
+   股息可持续性评分、B/C 可算前置，产出 `cigarbutt_metrics.md §CB.1-§CB.5`），
+   定性复用 shared/qualitative 六维模块——「接入 shared 模块」即此。
+   **fuyao 覆盖边界的诚实降级**（详见 strategy_rules.md 末节）：T1 因无有息负债
+   明细不可直接算 → 数学界（T0 通过必蕴含 T1 通过）；T2 无存货按 0 计为下界；
+   dv_ttm 接口无源 → 从分红事件流派生；A 型评分「负债压力」维度 NA 不计分
+   （上限 8 非 10）。
+   **端到端验证**（601186.SH 中国铁建）：派生股息率 4.91%、PB 0.30、连续派息
+   18 年 → A 型核心条件成立；FY2025 FCF -446 亿 → 支柱二三选二不通过——数值
+   与公开数据吻合。过程中修了 4 个实现缺陷（cash_div_tax 列名、5 年分红窗口
+   截断、中报混入财年检查、format_number 单位）；三选二对未知项的语义修正为
+   「无法判定」而非「失败」。测试 61 个（37 指标 + 22 提示词结构 + 离线集成），
+   全量 1133 passed。
+   **待做**：选股器烟蒂初筛（全市场 T0/T2 快筛）、v1.7 §七组合管理的实战调优、
+   首份 LLM 完整报告的人工评审。
 
 ### 4.4 明确不做
 

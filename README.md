@@ -224,11 +224,17 @@ REM Windows
 /turtle-analysis 600887          # 完整龟龟策略（定性 + 定量 + 估值）
 /business-analysis 600887        # 独立商业分析（PDF-first 6维度定性评估）
 /valuation 600887                # 独立估值分析（自动分类 + 多方法估值）
+/cigarbutt-analysis 601186       # 静态价值型烟蒂股分析（v2.0-rc，A股 only）
 ```
 
 `/turtle-analysis` 自动执行 Phase 0 → 1A → 1B → 2A → 2B → 3 完整流程。
 `/business-analysis` PDF-first 单 Agent 定性分析（年报 PDF + fuyao 数据）。
 `/valuation` 独立估值分析，需先运行 `/business-analysis`（依赖定性报告 + 市场数据）。
+`/cigarbutt-analysis` 静态价值型烟蒂策略（自 ciguttprepare v1.7 移植）：Python 指标引擎
+（`scripts/cigarbutt_metrics.py` → T0/T1/T2 资产垫、FCF/烧损率、高股息预筛与评分）+
+WebSearch 线索 + 年报 PDF 缺口章节 + shared/qualitative 定性模块，Phase 3 做
+子类型判定、Fact Check 21 项与评级。数据自动化仅覆盖 A 股；T1 因 fuyao 无有息负债
+明细退化为数学界（T0 通过必蕴含 T1 通过）。
 
 > 三个 slash command 与 skill 定义中仍残留 Tushare / 港股 / 美股字样的部分，
 > 改好的替换文件在 `docs/claude_config_fuyao/`，按其中 README 覆盖到 `.claude/` 即可。
@@ -380,7 +386,7 @@ Turtle_investment_framework/
 │   │       ├── shared_tables.md    #     税表/阈值/分配公式
 │   │       ├── factor_interface.md #     Agent 间参数传递 schema
 │   │       └── judgment_examples_turtle.md # G系数/分配/λ锚点
-│   └── valuation/                 # 独立估值模块
+│   ├── valuation/                 # 独立估值模块
 │       ├── coordinator.md          #   入口（/valuation）
 │       ├── phase2_valuation.md     #   估值方法 + 报告组装
 │       └── references/
@@ -388,6 +394,12 @@ Turtle_investment_framework/
 │           ├── valuation_methods.md #    DCF/DDM/PE Band/PEG/PS 公式
 │           ├── valuation_examples.md #   计算示例
 │           └── report_template.md  #     报告模板
+│   └── cigarbutt/                 # 烟蒂策略（v2.0-rc，自 ciguttprepare v1.7 移植）
+│       ├── coordinator.md          #   入口（/cigarbutt-analysis）
+│       ├── phase3_assessment.md    #   支柱三判定 + Fact Check 21项 + 评级 + 报告
+│       └── references/
+│           ├── strategy_rules.md   #     三支柱/子类型ABC/操作方案 + fuyao 覆盖边界
+│           └── case_studies.md     #     四案例 + 失败模式
 ├── scripts/                       # Python 脚本
 │   ├── config.py                  #   配置工具（API Key、Rf、股票代码验证）
 │   ├── format_utils.py            #   格式化工具（数字、表格、标题）
@@ -410,9 +422,10 @@ Turtle_investment_framework/
 │   ├── report_to_html.py          #   MD → HTML 转换（支持 --standalone）
 │   ├── screener_config.py         #   选股器配置
 │   ├── screener_core.py           #   选股器核心（两级筛选）
+│   ├── cigarbutt_metrics.py       #   烟蒂指标引擎（T0/T1/T2、FCF/烧损率、A型预筛）
 │   └── download_report.py         #   年报PDF下载
 ├── prompts/                       # v1 提示词（只读遗留）
-├── cigarbutt/                     # 烟蒂策略（独立模块）
+├── ciguttprepare/                 # 烟蒂策略 v1.7 源提示词（移植基线，只读）
 ├── notebooks/                     # Jupyter Notebooks
 │   └── screener.ipynb             #   选股器交互式 Notebook
 ├── tests/                         # 测试套件
@@ -648,8 +661,8 @@ Category 对应 `feature_list.json` 中的分类：`infrastructure`, `phase1a_co
 | v1.0 | 完整 pipeline + 提示词 v1 | 已完成 |
 | v1.1 | 17 improvements, HK/US support, shared_tables | 已完成 |
 | v2.0-alpha | 模块化拆分 + Greenwald 护城河 + Agent Team + HTML 仪表盘 | 已完成 |
-| **v2.0-beta** | **PDF-first 单 Agent + 估值模块 + Pre-flight 合并 + 实战验证** | **当前** |
-| v2.0-rc | 烟蒂策略接入 shared 模块 + 端到端调优 | 计划中 |
+| v2.0-beta | PDF-first 单 Agent + 估值模块 + Pre-flight 合并 + 实战验证 | 当前 |
+| **v2.0-rc** | **烟蒂策略接入 shared 模块 + 端到端调优** | **核心已完成（2026-09-05，Python 引擎 + 提示词模块 + 真实股票端到端验证；选股器烟蒂初筛与实战调优待做）** |
 
 ## 依赖
 

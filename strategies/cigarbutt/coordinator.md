@@ -20,6 +20,8 @@
 - 6 位裸代码按首位定交易所（`6`→SH；`0`/`3`→SZ），与 `scripts/config.py::validate_stock_code`
   一致。**本项目数据自动化仅覆盖 A 股**——遇港美股代码说明并停止，不要做半程分析。
 - 所有产物写入 `{output_dir}/`（默认 `output/`）。
+- 候选来源（可选）：`scripts/cigarbutt_screener.py` 的全市场初筛
+  （`output/cigarbutt_screen.md`）——先跑初筛再对入围者逐只做本流程，是标准用法。
 
 ---
 

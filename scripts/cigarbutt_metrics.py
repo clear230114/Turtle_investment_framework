@@ -96,7 +96,7 @@ def t1_bounds(cash: Optional[float], total_liab: Optional[float],
 def t2_nav(cash: Optional[float], receivables: Any, inventories: Any,
            other_cur: Any, total_liab: Optional[float], shares: Optional[float],
            inventory_factor: float = DEFAULT_INVENTORY_FACTOR) -> Optional[float]:
-    """T2_NAV = (现金池 + 应收×0.85 + 存货×系数 + 其他流动×0.5 − 总负债) / 股本。
+    """T2_NAV（分项口径，下界）= (现金池 + 应收×0.85 + 存货×系数 + 其他流动×0.5 − 总负债) / 股本。
 
     fuyao 无存货与其他流动资产明细，对应项按 0 计入 → 结果是**下界**（真实 T2
     只会更高）。存货折扣系数按行业取值，默认一般制造业 0.7。
@@ -107,6 +107,20 @@ def t2_nav(cash: Optional[float], receivables: Any, inventories: Any,
     inv = (_to_float(inventories) or 0.0) * inventory_factor
     oth = (_to_float(other_cur) or 0.0) * 0.5
     return (cash + recv + inv + oth - total_liab) / shares
+
+
+def t2_nav_wide(total_cur_assets: Any, total_liab: Optional[float],
+                shares: Optional[float]) -> Optional[float]:
+    """T2_NAV（流动资产口径，上界）= (流动资产合计 − 总负债) / 股本。
+
+    这是 v1.7 分级表里 T2 的判定口径（「流动资产 − 总负债 > 市值」），存货等
+    全部按 1.0 计 → 对高存货行业偏乐观。真实 T2 ∈ [分项下界, 本口径]，
+    两端一起看才有区分度：连上界都不覆盖股价的标的无需再看。
+    """
+    tca = _to_float(total_cur_assets)
+    if tca is None or total_liab is None or not shares:
+        return None
+    return (tca - total_liab) / shares
 
 
 def tier_status(price: Optional[float], t0: Optional[float],
@@ -483,7 +497,12 @@ class CigarButtAnalyzer:
         m["t0"] = t0_nav(cash, total_liab, m["shares"])
         m["t1_low"], m["t1_high"] = t1_bounds(cash, total_liab, m["shares"])
         m["t2"] = t2_nav(cash, receivables, None, None, total_liab, m["shares"])
-        m["tier"] = tier_status(m["price"], m["t0"], m["t1_low"], m["t1_high"], m["t2"])
+        total_cur_assets = _to_float(bs.get("total_cur_assets")) if bs is not None else None
+        m["total_cur_assets"] = total_cur_assets
+        m["t2_wide"] = t2_nav_wide(total_cur_assets, total_liab, m["shares"])
+        # T2 分级判定用流动资产口径（v1.7 分级表定义）；分项口径作保守下界并列展示。
+        # 真实 T2 ∈ [t2, t2_wide]，两端夹逼——上界都不通过的标的无须再看。
+        m["tier"] = tier_status(m["price"], m["t0"], m["t1_low"], m["t1_high"], m["t2_wide"])
         m["net_cash_proxy"] = net_cash_proxy(cash, total_liab)
         m["c2_pad_t2"] = c2_safety_pad(m["t2"], m["price"])
 
@@ -605,8 +624,10 @@ class CigarButtAnalyzer:
         ap(f"- T1_NAV 不可直接计算（fuyao 无短期/长期借款明细）。数学界："
            f"[{_fmt_nav(m['t1_low'])}, {_fmt_nav(m['t1_high'])}]"
            "（有息负债 ≤ 总负债 ⇒ T0 通过必蕴含 T1 通过）")
-        ap(f"- **T2_NAV（下界） = (现金池 + 应收×0.85 − 总负债) ÷ 股本 = {_fmt_nav(m['t2'])}**"
+        ap(f"- **T2_NAV（分项下界） = (现金池 + 应收×0.85 − 总负债) ÷ 股本 = {_fmt_nav(m['t2'])}**"
            "（⚠️ 存货/其他流动资产无源按 0 计，真实 T2 只会更高）")
+        ap(f"- **T2_NAV（流动资产口径） = (流动资产 {_fmt_yi(m.get('total_cur_assets'))} − 总负债) ÷ 股本 = {_fmt_nav(m.get('t2_wide'))}**"
+           "（v1.7 分级表口径，存货未打折——真实 T2 介于分项下界与本口径之间，分级判定取本口径）")
         ap(f"- 判定：T0 {m['tier']['T0']}；T1 {m['tier']['T1']}；T2 {m['tier']['T2']}")
         ap(f"- **资产垫分级：{m['tier']['tier']}**"
            + ("".join(f"（{n}）" for n in m["tier"]["notes"])))

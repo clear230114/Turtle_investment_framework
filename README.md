@@ -236,6 +236,17 @@ WebSearch 线索 + 年报 PDF 缺口章节 + shared/qualitative 定性模块，P
 子类型判定、Fact Check 21 项与评级。数据自动化仅覆盖 A 股；T1 因 fuyao 无有息负债
 明细退化为数学界（T0 通过必蕴含 T1 通过）。
 
+### 烟蒂初筛（全市场）
+
+```bash
+.venv/bin/python scripts/cigarbutt_screener.py              # PB≤0.5 快筛 + 逐股 T0/T2
+.venv/bin/python scripts/cigarbutt_screener.py --pb-max 0.4 # 更严的 Stage 1 门槛
+```
+
+两段式：Stage 1 快照快筛（零请求）→ Stage 2 逐股资产负债表（2 请求/只，走缓存）。
+T2 双口径夹逼（分项下界 / 流动资产口径），输出 `output/cigarbutt_screen.md`。
+北交所默认排除；入围 ≠ 可投资，下一步是单股 `/cigarbutt-analysis`。
+
 > 三个 slash command 与 skill 定义中仍残留 Tushare / 港股 / 美股字样的部分，
 > 改好的替换文件在 `docs/claude_config_fuyao/`，按其中 README 覆盖到 `.claude/` 即可。
 

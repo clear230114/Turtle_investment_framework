@@ -1,0 +1,23 @@
+# Data source: 同花顺金融数据 / fuyao REST API (https://fuyao.aicubes.cn)
+# tushare and yfinance were removed in the fuyao migration — see docs/FUYAO_MIGRATION.md
+#
+# 版本策略（docs/PROJECT_STATUS.md §3.5 / §4.2 P1-1）：全部钉死为本机实测通过的
+# 版本（Windows · Python 3.14.0 · 2026-09-05 四条 runbook 命令全绿）。
+# 开区间曾让 pandas 从 2.3.3 漂到 3.0.5，那是 §3.1③ 的制度性根因——不要改回 >=。
+requests==2.34.2
+pandas==3.0.5
+numpy==2.5.2
+pyarrow==25.0.1
+
+# PDF parsing (Phase 2)
+pdfplumber==0.11.10
+
+# Reporting / notebooks
+matplotlib==3.11.1
+jinja2==3.1.6
+tqdm==4.70.0
+jupyter==1.1.1
+ipykernel==7.3.0
+
+# Tests
+pytest==9.1.1

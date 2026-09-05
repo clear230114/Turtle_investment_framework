@@ -210,6 +210,9 @@ SECTION_KEYWORDS: Dict[str, List[str]] = {
         "回购股份的进展情况",
         "以集中竞价交易方式回购股份",
         "股份回购的进展情况",
+        # 完成披露的标志短语（「回购并注销股份 X 股，使用资金总额 Y」）——
+        # 数量+金额+用途往往同页，是 §17.2 O_mm 唯一能定量的一页
+        "回购并注销",
         # 中特异性
         "回购专用证券账户",
         "回购股份方案",
@@ -229,9 +232,17 @@ SECTION_EXTRACT_CONFIG: Dict[str, Dict[str, int]] = {
     "SUB": {"buffer_pages": 2, "max_chars": 6000},
     # 十大股东表有 10 行 × 5 列，主营构成表按行业×产品×地区可到 20+ 行；
     # 4000 字符会从中间截断表格，截断后的表比没有表更危险——Agent 会把
-    # 半张表当成整张读。
-    "HLD": {"buffer_pages": 2, "max_chars": 6000},
+    # 半张表当成整张读。HLD 的 6000 还会切在 p.71 的「控股股东及实际控制人
+    # 情况」结论句中间（实测 600887 FY2025 正好断在「3、公司不」），治理字段
+    # 是 §7 的负载字段，所以再放宽到与 MDA 同级。
+    "HLD": {"buffer_pages": 2, "max_chars": 8000},
     "SEG": {"buffer_pages": 2, "max_chars": 6000},
+    # 审计报告正文一般 3 页起（意见段 → 关键审计事项 → 责任段），事务所名称、
+    # 签字会计师与报告日期在末尾签章页。1 页窗口止于正文，签章页永远切在
+    # 外面，审计机构会因此永远「未提及」（实测 600887 FY2025：审计报告
+    # p.79-81，默认窗只到 p.80）。6000 字符的理由同 HLD/SEG：KAM 表从中间
+    # 截断比没有更危险。
+    "AUD": {"buffer_pages": 2, "max_chars": 6000},
 }
 DEFAULT_BUFFER_PAGES = 1
 DEFAULT_MAX_CHARS = 4000
@@ -532,6 +543,19 @@ def _score_match(
         non_ar = ["预付款项", "预付账款", "预付", "应付账款", "应付票据", "其他应付"]
         if any(term in context_window for term in non_ar):
             score -= 2.0
+
+    # BUY context scoring: §17.2 的 O_mm 依赖「用途+金额」同页。完成披露
+    # （回购并注销 … 资金总额）必须盖过 zone 红利（+2.0），否则锚会落在只提
+    # 一嘴回购的股本变动页上，金额永远进不了窗口（实测 600887 FY2025：完成
+    # 披露在 p.38 治理节，股本变动在 p.68）。募集资金页只是顺带提到回购，是噪声。
+    if section_id == "BUY" and kw_pos >= 0:
+        context_window = text[max(0, kw_pos - 200):min(len(text), kw_pos + 200)]
+        if "募集资金" in context_window and "注销" not in context_window:
+            score -= 1.5
+        if ("注销" in context_window or "用途" in context_window) and (
+            "资金总额" in context_window or "回购金额" in context_window
+        ):
+            score += 2.5
 
     # Bonus: keyword appears near a numbered heading pattern
     # e.g., "31、所有权或使用权受限资产" or "十四、关联方及关联交易"

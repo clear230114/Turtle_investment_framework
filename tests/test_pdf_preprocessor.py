@@ -903,24 +903,65 @@ class TestApiGapSections:
 
     def test_table_heavy_sections_get_a_wider_window(self):
         """HLD and SEG are tables. Truncating one mid-row is worse than finding
-        nothing, because a half-table still reads as a whole table downstream."""
+        nothing, because a half-table still reads as a whole table downstream.
+        HLD needs even more: 6000 chars cut right through the 控股股东/实际控制人
+        conclusion on the page after the holder tables (实测 600887 FY2025) —
+        that field is load-bearing for §7 治理, so it rides with MDA's cap."""
         for sid in ("HLD", "SEG"):
             assert sid in SECTION_EXTRACT_CONFIG
             assert SECTION_EXTRACT_CONFIG[sid]["buffer_pages"] == 2
-            assert SECTION_EXTRACT_CONFIG[sid]["max_chars"] == 6000
+        assert SECTION_EXTRACT_CONFIG["SEG"]["max_chars"] == 6000
+        assert SECTION_EXTRACT_CONFIG["HLD"]["max_chars"] == 8000
 
-    def test_prose_sections_use_the_defaults(self):
-        """AUD and BUY are short prose; the module defaults are enough."""
-        for sid in ("AUD", "BUY"):
-            assert sid not in SECTION_EXTRACT_CONFIG
+    def test_audit_report_gets_a_wider_window(self):
+        """审计报告正文一般 3 页起，事务所名称、签字会计师与报告日期在末尾签章页。
+        1 页缓冲的窗口止于正文，签章页永远切在外面——实测（600887 FY2025，审计
+        报告 p.79-81）默认窗只到 p.80，审计机构会因此永远「未提及」。6000 字符
+        的理由同 HLD/SEG：KAM 表从中间截断比没有更危险。"""
+        assert SECTION_EXTRACT_CONFIG["AUD"]["buffer_pages"] == 2
+        assert SECTION_EXTRACT_CONFIG["AUD"]["max_chars"] == 6000
+
+    def test_buy_uses_the_defaults(self):
+        """BUY 是短文本，关键负载字段「用途」在关键词命中的页面上，模块默认
+        （1 页 / 4000 字）就装得下。"""
+        assert "BUY" not in SECTION_EXTRACT_CONFIG
         pages = [(i + 1, f"Page {i + 1} content. " * 5) for i in range(15)]
-        pages[9] = (10, "审计意见类型 无保留意见")
+        pages[9] = (10, "已回购股份的用途 注销式回购")
         contexts = extract_section_context(pages, find_section_pages(pages))
-        aud = contexts["AUD"]
-        assert aud is not None
-        assert f"p.{10 - DEFAULT_BUFFER_PAGES}" in aud
-        assert f"p.{10 + DEFAULT_BUFFER_PAGES}" in aud
-        assert len(aud) <= DEFAULT_MAX_CHARS
+        buy = contexts["BUY"]
+        assert buy is not None
+        assert f"p.{10 - DEFAULT_BUFFER_PAGES}" in buy
+        assert f"p.{10 + DEFAULT_BUFFER_PAGES}" in buy
+        assert len(buy) <= DEFAULT_MAX_CHARS
+
+    def test_buy_completion_page_outranks_the_zone_bonus(self):
+        """The completion disclosure (数量+金额+用途 on one page) must beat a
+        zone-preferred page that only mentions the buyback in passing — §17.2's
+        O_mm rides on the amount, and the share-change narrative page never has
+        it. 实测 600887 FY2025: completion on p.38 (治理节), mention on p.68
+        (HOLDER_ZONE)."""
+        completion_text = (
+            "公司推出集中竞价交易方式回购股份方案，回购股份将用于依法注销减少"
+            "注册资本。2025年5月，公司完成回购，回购并注销股份40,540,038股，"
+            "使用资金总额10.07亿元（不含交易费用）。"
+        )
+        mention_text = "报告期内，公司在实施股份回购过程中发生的股份变动，不会对资产负债结构产生重大影响。"
+        completion = _score_match(38, 259, completion_text, "回购并注销",
+                                  zone="GOVERNANCE_ZONE", section_id="BUY")
+        mention = _score_match(68, 259, mention_text, "股份回购",
+                               zone="HOLDER_ZONE", section_id="BUY")
+        assert completion > mention
+
+    def test_buy_penalty_keeps_fundraising_pages_out(self):
+        """募集资金 compliance pages name 回购 in passing without any 用途/金额 —
+        they must not become the BUY anchor."""
+        fundraising_text = (
+            "公司报告期内募集资金存放、管理与使用情况符合规定，未将募集资金"
+            "用于股份回购，不存在变相改变募集资金用途的情形。"
+        )
+        penalized = _score_match(99, 259, fundraising_text, "股份回购",
+                                 zone=None, section_id="BUY")
+        assert penalized <= 1.0
 
     def test_buy_keeps_the_purpose_wording(self):
         """§17.2's `O_mm` only counts cancellation-type buybacks, so 用途/注销 is

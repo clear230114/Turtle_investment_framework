@@ -244,6 +244,32 @@ class TestValidateStockCode:
     def test_lowercase(self):
         assert validate_stock_code("600887.sh") == "600887.SH"
 
+    # Suffix vs leading-digit cross-check（2026-09-05 加固：000910.SH 曾穿透校验
+    # 导致全端点 Unknown thscode）
+    def test_sz_code_with_sh_suffix_rejected(self):
+        with pytest.raises(ValueError, match="000910"):
+            validate_stock_code("000910.SH")
+
+    def test_sh_code_with_sz_suffix_rejected(self):
+        with pytest.raises(ValueError, match="600887"):
+            validate_stock_code("600887.SZ")
+
+    def test_gem_code_with_sh_suffix_rejected(self):
+        with pytest.raises(ValueError, match="300750"):
+            validate_stock_code("300750.SH")
+
+    def test_star_code_with_sz_suffix_rejected(self):
+        with pytest.raises(ValueError, match="688111"):
+            validate_stock_code("688111.SZ")
+
+    def test_bj_prefix_with_sh_suffix_rejected(self):
+        with pytest.raises(ValueError, match="北交所"):
+            validate_stock_code("830799.SH")
+
+    def test_non_ashare_prefix_with_suffix_rejected(self):
+        with pytest.raises(ValueError, match="900123"):
+            validate_stock_code("900123.SH")
+
     # Whitespace
     def test_whitespace(self):
         assert validate_stock_code("  600887.SH  ") == "600887.SH"

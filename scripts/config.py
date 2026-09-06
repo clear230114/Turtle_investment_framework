@@ -149,6 +149,11 @@ def validate_stock_code(code: str) -> str:
     6-digit codes, which are routed to an exchange by their leading digit
     (``6``→SH; ``0``/``3``→SZ; ``4``/``8``→BJ, which is rejected by default).
 
+    带显式后缀的代码会做**后缀 × 首位数字交叉校验**：0/3 开头必须是 .SZ、6 开头
+    必须是 .SH（2026-09-05 加固——``000910.SH`` 曾穿透校验，fuyao 对其返回
+    ``Unknown thscode``，全端点静默降级为空表）。注意：上证指数代码恰为
+    ``000001.SH``，属指数而非个股，fuyao 不提供指数行情，经本校验拒绝属预期。
+
     A-share only: the project's HK and US paths were removed with the Tushare
     dependency, so a ``.HK``/``.US`` code is rejected here rather than 13 sections
     later with an empty report.
@@ -159,6 +164,25 @@ def validate_stock_code(code: str) -> str:
     code = code.strip().upper()
 
     if re.match(r"^\d{6}\.(SH|SZ)$", code):
+        suffix = code[-2:]
+        first = code[0]
+        expected = {"6": "SH", "0": "SZ", "3": "SZ"}.get(first)
+        if expected and suffix != expected:
+            exchange = "上交所" if expected == "SH" else "深交所"
+            raise ValueError(
+                f"{code}: 以 {first} 开头的 A 股代码属于{exchange}，"
+                f".{suffix} 后缀与之矛盾，应为 .{expected}。"
+            )
+        if expected is None and first in ("4", "8"):
+            raise ValueError(
+                f"{code}: 以 {first} 开头为北交所代码段，.SH/.SZ 后缀与之矛盾；"
+                "北交所需显式开启（FUYAO_ENABLE_BJ=1）并使用 xxxxxx.BJ 形式。"
+            )
+        if expected is None:
+            raise ValueError(
+                f"{code}: 以 {first} 开头不是沪深 A 股代码段"
+                "（6=沪主板/科创，0/3=深主板/创业板）。"
+            )
         return code
 
     if re.match(r"^\d{6}$", code):

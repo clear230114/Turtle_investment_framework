@@ -52,3 +52,10 @@ video/
 claude-progress.txt
 CLAUDE.md
 feature_list.json
+
+# AI assistant workspace data
+.workbuddy-ai/
+
+# Ad-hoc debug artifacts
+outbody.txt
+.pytest_cache/

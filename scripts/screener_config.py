@@ -15,7 +15,11 @@ class ScreenerConfig:
     """All tunable parameters for the screener pipeline.
 
     Tier 1 filters (market data only, applied to full A-share universe):
-    - Excludes ST/PT/退市整理 stocks, and 银行 unless include_bank
+    - Excludes ST/PT/退市整理 stocks
+    - Excludes every industry in ``exclude_industries`` (default: 银行/保险/证券,
+      i.e. the whole 金融 three pillars). ``include_bank`` is the older
+      single-industry switch; it is still honoured and simply removes 银行 from
+      the exclusion set
     - Requires listing age >= min_listing_years
     - Requires **流通市值** >= min_market_cap_yi (亿元)
     - Requires 0 < PB <= max_pb
@@ -58,7 +62,13 @@ class ScreenerConfig:
     min_turnover_pct: float = 0.1   # % — INERT, see class docstring
     max_pb: float = 10.0
     max_pe: float = 50.0
-    include_bank: bool = False  # 是否包含银行股
+
+    # --- Tier 1: Industry exclusion ---
+    # 行业口径取自 stock_basic.industry（同花顺行业名，如「银行」「保险」「证券」）。
+    # 默认排除金融三业；``include_bank`` 为兼容旧配置保留，True 时把「银行」从
+    # 排除集合中移除（保险/证券仍按本字段排除）。
+    exclude_industries: tuple[str, ...] = ("银行", "保险", "证券")
+    include_bank: bool = False  # 兼容旧字段：True 时不排除银行股
 
     # --- Tier 1: Dual-channel PE ---
     obs_channel_limit: int = 50

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}选股看板 · 龟龟投资框架{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>选股看板</h1>
+  <div class="sub">龟龟选股器与烟蒂初筛结果的交互视图 · 数据由脚本产出，本页只读</div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="turtle">龟龟选股器</button>
+  <button class="tab-btn" data-tab="cigarbutt">烟蒂初筛</button>
+</div>
+
+<section class="tab-pane active" id="pane-turtle">
+  <div class="freshness" id="turtle-freshness"></div>
+  <div class="charts" id="turtle-charts"></div>
+  <div id="turtle-mount"></div>
+</section>
+
+<section class="tab-pane" id="pane-cigarbutt">
+  <div class="freshness" id="cigar-freshness"></div>
+  <div class="charts" id="cigar-charts"></div>
+  <div id="cigar-mount"></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/table.js"></script>
+<script>
+document.querySelectorAll(".tab-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+    document.querySelectorAll(".tab-pane").forEach(function (p) { p.classList.remove("active"); });
+    btn.classList.add("active");
+    document.getElementById("pane-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+loadScreener({
+  api: "/api/screener/turtle",
+  mount: "turtle-mount", charts: "turtle-charts", freshness: "turtle-freshness",
+  missing: "未找到 output/screener_results.csv —— 先运行 `python scripts/screener_core.py` 生成。",
+  labelMap: { main: "主通道", observation: "观察通道", watch: "观察通道" }
+});
+loadScreener({
+  api: "/api/screener/cigarbutt",
+  mount: "cigar-mount", charts: "cigar-charts", freshness: "cigar-freshness",
+  missing: "未找到 output/cigarbutt_screen.md —— 先运行 `python scripts/cigarbutt_screener.py` 生成。"
+});
+</script>
+{% endblock %}

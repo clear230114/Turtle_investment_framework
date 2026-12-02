@@ -19,5 +19,11 @@ tqdm==4.70.0
 jupyter==1.1.1
 ipykernel==7.3.0
 
+# Local web console (scripts/webapp.py)
+fastapi==0.141.1
+uvicorn==0.52.4
+markdown==3.10.3     # report_to_html.py 一直隐式依赖，随 web 控制台显式钉住
+
 # Tests
 pytest==9.1.1
+httpx==0.28.1        # fastapi TestClient 依赖

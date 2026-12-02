@@ -250,6 +250,25 @@ T2 双口径夹逼（分项下界 / 流动资产口径），输出 `output/cigar
 > 三个 slash command 与 skill 定义中仍残留 Tushare / 港股 / 美股字样的部分，
 > 改好的替换文件在 `docs/claude_config_fuyao/`，按其中 README 覆盖到 `.claude/` 即可。
 
+### 本地 Web 控制台（报告库 + 选股看板）
+
+```bash
+.venv/Scripts/python scripts/webapp.py             # Windows，默认 http://127.0.0.1:8000
+.venv/bin/python scripts/webapp.py --port 8080     # macOS / Linux
+```
+
+浏览器打开 `http://127.0.0.1:8000`：
+
+- **报告库 `/`** — 索引 `output/` 下全部报告与数据包（代码 / 名称 / 策略类型 / 评级 / 日期），
+  支持类型筛选与关键词搜索。点开报告：已有导出 HTML 的直接跳转该 HTML，纯 MD 的在线渲染，
+  同股票的其他产物列在页面底部。
+- **选股看板 `/screener`** — 龟龟选股器（`screener_results.csv`）与烟蒂初筛
+  （`cigarbutt_screen.md`）的交互表格：点表头排序、通道/行业/资产垫等级筛选、列开关，
+  配综合分 / 底价溢价 / 资产垫等级分布图。页面标注数据文件的更新时间，避免把旧快照当最新。
+
+只读约定：Web 控制台不写 `output/`，不触发分析流程——LLM 分析阶段仍在 Claude Code 中运行，
+Python 脚本（选股器 / 初筛）跑完后刷新页面即可看到新数据。
+
 ### 数据采集（仅 Phase 1A）
 
 ```bash
@@ -344,6 +363,11 @@ T2 双口径夹逼（分项下界 / 流动资产口径），输出 `output/cigar
 # 自定义阈值
 .venv/bin/python scripts/screener_core.py --min-roe 10 --max-pe 30 --min-gross-margin 20
 
+# 自定义排除行业（逗号分隔，行业名取自 stock_basic.industry）
+.venv/bin/python scripts/screener_core.py --exclude-industries "银行,保险,证券,多元金融"
+.venv/bin/python scripts/screener_core.py --exclude-industries ""    # 不排除任何行业
+.venv/bin/python scripts/screener_core.py --include-bank             # 只放开银行
+
 # 导出结果
 .venv/bin/python scripts/screener_core.py --csv output/screener.csv --html output/screener.html
 
@@ -434,7 +458,14 @@ Turtle_investment_framework/
 │   ├── screener_config.py         #   选股器配置
 │   ├── screener_core.py           #   选股器核心（两级筛选）
 │   ├── cigarbutt_metrics.py       #   烟蒂指标引擎（T0/T1/T2、FCF/烧损率、A型预筛）
-│   └── download_report.py         #   年报PDF下载
+│   ├── download_report.py         #   年报PDF下载
+│   ├── webapp.py                  #   本地 Web 控制台入口（报告库 + 选股看板，只读）
+│   └── webapp_modules/            #   Web 控制台模块
+│       ├── scanner.py             #     output/ 报告扫描与索引（类型/评级/日期）
+│       └── screeners.py           #     选股器 CSV / 烟蒂初筛 MD → 看板数据
+├── webapp/                        # Web 控制台前端（无构建，Jinja2 + 原生 JS）
+│   ├── templates/                 #   base / index / report / screener
+│   └── static/                    #   style.css（沿用报告设计语言）/ reports.js / table.js
 ├── prompts/                       # v1 提示词（只读遗留）
 ├── ciguttprepare/                 # 烟蒂策略 v1.7 源提示词（移植基线，只读）
 ├── notebooks/                     # Jupyter Notebooks
@@ -524,7 +555,7 @@ v2.0-beta 的定性分析采用 **PDF-first 单 Agent** 架构：年报 PDF 直�
 | 过滤条件 | 默认阈值 |
 |----------|----------|
 | 排除 ST/PT/退市 | 按 `name` 匹配 `*ST` / `ST` / `PT` / `退市` |
-| 排除银行股 | 默认排除（`include_bank=True` 可放开） |
+| 排除金融三业 | 默认排除 `银行` / `保险` / `证券`（`exclude_industries`，行业名精确匹配） |
 | 上市年限 | ≥ 3 年 |
 | **流通**市值 | ≥ 5 亿元 |
 | PB | 0 < PB ≤ 10 |
@@ -589,7 +620,7 @@ v2.0-beta 的定性分析采用 **PDF-first 单 Agent** 架构：年报 PDF 直�
 ## 测试
 
 ```bash
-# 运行全部测试（1054 passed, 17 skipped）
+# 运行全部测试（1184 passed, 3 skipped）
 .venv/bin/python -m pytest tests/ -v
 
 # 运行单个测试文件
@@ -602,7 +633,7 @@ v2.0-beta 的定性分析采用 **PDF-first 单 Agent** 架构：年报 PDF 直�
 .venv/bin/python -m pytest tests/ --cov=scripts --cov-report=term-missing
 ```
 
-测试覆盖范围（23 个测试文件）：
+测试覆盖范围（31 个测试文件）：
 - 配置与工具函数（`test_config.py`, `test_format_utils.py`, `test_cache_utils.py`）
 - 数据采集 + 衍生指标（`test_tushare_client.py`, `test_derived_metrics.py`, `test_derived_metrics_grids.py`）
 - fuyao 适配层：形状/单位/排序/缺口降级（`test_fuyao_provider.py`）
@@ -614,6 +645,7 @@ v2.0-beta 的定性分析采用 **PDF-first 单 Agent** 架构：年报 PDF 直�
 - 年报下载（`test_download_report.py`）
 - 选股器全流程（`test_screener.py`）
 - 缓存与增量刷新（`test_collector_cache.py`, `test_refresh_market.py`）
+- Web 控制台：报告扫描 / 看板解析 / 路由（`test_webapp_scanner.py`, `test_webapp_screeners.py`, `test_webapp_routes.py`）
 
 17 个 skip 是刻意的（依赖可选组件或已移除的数据源路径），不是环境问题。
 

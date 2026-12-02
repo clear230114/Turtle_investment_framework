@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · 龟龟投资框架</title>
+<style>{{ report_css | safe }}</style>
+<style>
+/* 阅读页补充：裸 MD 渲染出的 h1 / pre 不在 _FALLBACK_CSS 的 .header 体系内 */
+.report-layout h1{font-size:22px;font-weight:600;letter-spacing:-.5px;margin:8px 0 4px}
+.report-body pre{background:var(--bg2);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:'JetBrains Mono',monospace;font-size:13px;margin:14px 0}
+.report-body table{display:block;overflow-x:auto}
+.siblings h2{font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);
+  margin:48px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.siblings ul{list-style:none}
+.siblings li{padding:6px 0;border-bottom:1px solid var(--border);font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.siblings .kind{color:var(--text3);font-size:12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<nav class="site-nav"><div class="container" style="display:flex;align-items:center;justify-content:space-between">
+  <a class="nav-logo" href="/">🐢 龟龟投资框架</a>
+  <div class="nav-links"><a href="/">报告库</a><a href="/screener">选股看板</a></div>
+</div></nav>
+
+<div class="report-layout">
+  <a class="backlink" href="/">← 返回报告库</a>
+  {% if md_rel %} · <a class="backlink" href="/files/{{ md_rel }}">MD 原文</a>{% endif %}
+  <div class="report-body">
+  {{ body | safe }}
+  </div>
+</div>
+
+{% if siblings %}
+<div class="siblings">
+  <h2>同股票其他产物（{{ sibling_code }}）</h2>
+  <ul>
+  {% for s in siblings %}
+    <li>
+      <a href="/report/{{ s.id }}">{{ s.title }}</a>
+      <span class="kind">{{ s.strategy }}{% if s.date %} · {{ s.date }}{% endif %}</span>
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+</body>
+</html>

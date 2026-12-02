@@ -600,6 +600,50 @@ class TestTier1Filter:
         passed_industries = result["industry"].tolist()
         assert "银行" in passed_industries
 
+    def test_excludes_insurance_and_brokers_by_default(self, tmp_path):
+        """The 金融 three pillars are all excluded by default, not just banks."""
+        screener = self._get_screener(tmp_path)
+        df = pd.DataFrame({
+            "ts_code": ["B.SH", "C.SH", "D.SH"],
+            "name": ["保险公司", "证券公司", "制造公司"],
+            "industry": ["保险", "证券", "通用设备"],
+            "list_date": ["20100101"] * 3,
+            "close": [5.0] * 3, "pe_ttm": [10.0] * 3, "pb": [1.5] * 3,
+            "circ_mv": [400000] * 3,
+        })
+        result = screener._tier1_filter(df)
+        assert list(result["ts_code"]) == ["D.SH"]
+
+    def test_custom_exclude_industries(self, tmp_path):
+        """An explicit list replaces the default set (银行 comes back)."""
+        cfg = ScreenerConfig(exclude_industries=("白酒",))
+        screener = _make_screener(tmp_path, config=cfg)
+        df = pd.DataFrame({
+            "ts_code": ["E.SH", "F.SH"],
+            "name": ["白酒公司", "银行公司"],
+            "industry": ["白酒", "银行"],
+            "list_date": ["20100101"] * 2,
+            "close": [5.0] * 2, "pe_ttm": [10.0] * 2, "pb": [1.5] * 2,
+            "circ_mv": [400000] * 2,
+        })
+        result = screener._tier1_filter(df)
+        assert list(result["ts_code"]) == ["F.SH"]
+
+    def test_include_bank_keeps_banks_but_still_drops_insurers(self, tmp_path):
+        """include_bank only re-admits 银行; 保险/证券 stay excluded."""
+        cfg = ScreenerConfig(include_bank=True)
+        screener = _make_screener(tmp_path, config=cfg)
+        df = pd.DataFrame({
+            "ts_code": ["G.SH", "H.SH"],
+            "name": ["银行公司", "保险公司"],
+            "industry": ["银行", "保险"],
+            "list_date": ["20100101"] * 2,
+            "close": [5.0] * 2, "pe_ttm": [10.0] * 2, "pb": [1.5] * 2,
+            "circ_mv": [400000] * 2,
+        })
+        result = screener._tier1_filter(df)
+        assert list(result["ts_code"]) == ["G.SH"]
+
     def test_full_mock_filter_results(self, tmp_path):
         """With mock data, verify expected stocks pass/fail."""
         screener = self._get_screener(tmp_path)

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}报告库 · 龟龟投资框架{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>报告库</h1>
+  <div class="sub">output/ 下的分析报告与数据包 · 点击标题阅读</div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="label">报告 / 数据包</div><div class="value">{{ entries|length }}</div></div>
+  <div class="stat"><div class="label">覆盖股票</div><div class="value">{{ stock_count }}</div></div>
+  <div class="stat"><div class="label">最近更新</div><div class="value">{{ latest_date or "—" }}</div></div>
+</div>
+
+<div class="chips" id="type-chips">
+  <button class="chip active" data-type="">全部 <span class="n">{{ entries|length }}</span></button>
+  {% for t, n in type_counts %}
+  <button class="chip" data-type="{{ t }}">{{ t }} <span class="n">{{ n }}</span></button>
+  {% endfor %}
+</div>
+
+<div class="controls">
+  <input type="search" id="search" placeholder="搜索代码 / 名称 / 标题…" autocomplete="off">
+</div>
+
+<div class="table-wrap">
+<table id="report-table">
+  <thead><tr><th>代码</th><th>名称</th><th>标题</th><th>类型</th><th>评级</th><th>日期</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+  <tr data-type="{{ e.strategy }}"
+      data-search="{{ (e.code or '') }} {{ (e.name or '') }} {{ e.title }}">
+    <td class="num">{{ e.code or '—' }}</td>
+    <td>{{ e.name or '—' }}</td>
+    <td><a href="/report/{{ e.id }}">{{ e.title }}</a></td>
+    <td><span class="tag tag-gray">{{ e.strategy }}</span></td>
+    <td>{% if e.rating %}<span class="tag tag-{{ e.rating_kind or 'gray' }}">{{ e.rating }}</span>{% else %}<span class="dim">—</span>{% endif %}</td>
+    <td class="num">{{ e.date or '—' }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">output/ 目录为空或不存在——先跑一次分析流程，再刷新本页。</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/reports.js"></script>
+{% endblock %}

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}龟龟投资框架{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<nav class="site-nav"><div class="container" style="display:flex;align-items:center;justify-content:space-between">
+  <a class="nav-logo" href="/">🐢 龟龟投资框架</a>
+  <div class="nav-links">
+    <a href="/" {% if nav == 'reports' %}class="active"{% endif %}>报告库</a>
+    <a href="/screener" {% if nav == 'screener' %}class="active"{% endif %}>选股看板</a>
+  </div>
+</div></nav>
+<main class="container">
+{% block content %}{% endblock %}
+</main>
+<footer class="site-footer"><div class="container">
+  本地只读视图 · 数据源：output/ · 龟龟投资框架 v2.0-rc
+</div></footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,116 @@
+/* 龟龟投资框架 · 本地工作台
+   色板与 report_to_html.py 的报告设计语言一致（亮/暗自适应）。 */
+
+:root{
+  --bg:#fafaf7;--bg2:#f0efe9;--bg3:#e8e7e0;--text:#1c1c1a;--text2:#5c5c58;--text3:#8a8a84;
+  --border:rgba(0,0,0,.08);--accent:#1a1a18;
+  --green:#1a7a5a;--green-bg:#e6f4ee;--red:#c0392b;--red-bg:#fceaea;
+  --amber:#a06c1a;--amber-bg:#faf0d8;--blue:#2563a0;--blue-bg:#e8f0fa;
+  --max-width:1080px;--padding-x:32px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#141414;--bg2:#1e1e1e;--bg3:#2a2a2a;--text:#e8e8e4;--text2:#a8a8a0;--text3:#6e6e68;
+    --border:rgba(255,255,255,.08);--accent:#e8e8e4;
+    --green:#4ade80;--green-bg:rgba(74,222,128,.1);--red:#f87171;--red-bg:rgba(248,113,113,.1);
+    --amber:#fbbf24;--amber-bg:rgba(251,191,36,.1);--blue:#60a5fa;--blue-bg:rgba(96,165,250,.1);
+  }
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC',system-ui,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.7;font-size:15px}
+.container{max-width:var(--max-width);margin:0 auto;padding:0 var(--padding-x)}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+
+/* 导航 */
+.site-nav{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--border)}
+.nav-logo{color:var(--text);text-decoration:none;font-weight:600;font-size:15px}
+.nav-logo:hover{text-decoration:none}
+.nav-links{display:flex;gap:20px}
+.nav-links a{color:var(--text3);text-decoration:none;font-size:14px}
+.nav-links a.active{color:var(--text)}
+.site-footer{margin-top:56px;padding:20px 0 40px;border-top:1px solid var(--border);font-size:12px;color:var(--text3)}
+
+/* 页头与统计条 */
+.page-head{padding:32px 0 8px}
+.page-head h1{font-size:24px;font-weight:600;letter-spacing:-.5px}
+.page-head .sub{font-size:13px;color:var(--text3);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:20px 0}
+.stat{background:var(--bg2);border-radius:8px;padding:12px 16px}
+.stat .label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+.stat .value{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500;margin-top:2px}
+
+/* 筛选控件 */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+.controls input[type=search]{flex:1;min-width:200px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:8px;padding:8px 12px;color:var(--text);font-size:14px;outline:none}
+.controls input[type=search]:focus{border-color:var(--text3)}
+.controls select{background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  padding:8px 10px;color:var(--text);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--bg2);color:var(--text2);
+  border:none;cursor:pointer;font-family:inherit}
+.chip.active{background:var(--accent);color:var(--bg)}
+.chip .n{color:inherit;opacity:.6;margin-left:2px}
+
+/* 表格 */
+.table-wrap{overflow-x:auto;margin:8px 0 24px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;font-weight:400;color:var(--text3);border-bottom:1px solid var(--border);
+  font-size:11px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;user-select:none}
+th.sortable{cursor:pointer}
+th.sortable:hover{color:var(--text)}
+th .arrow{font-size:9px}
+td{padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td.num,th.num{text-align:right;font-family:'JetBrains Mono',monospace}
+tr:hover td{background:var(--bg2)}
+td a{color:var(--text)}
+td .dim{color:var(--text3)}
+
+/* 标签 */
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:4px;font-weight:500}
+.tag-green{background:var(--green-bg);color:var(--green)}
+.tag-red{background:var(--red-bg);color:var(--red)}
+.tag-amber{background:var(--amber-bg);color:var(--amber)}
+.tag-gray{background:var(--bg3);color:var(--text2)}
+
+/* 分布图（纯 CSS 条形） */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:16px 0}
+.chart{background:var(--bg2);border-radius:8px;padding:14px 16px}
+.chart .chart-title{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.bar-row{display:grid;grid-template-columns:minmax(70px,auto) 1fr 36px;gap:8px;align-items:center;margin:4px 0;font-size:12px}
+.bar-row .bar-label{color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{background:var(--bg3);border-radius:3px;height:12px;overflow:hidden}
+.bar-fill{background:var(--blue);height:100%;border-radius:3px;min-width:2px}
+.bar-row .bar-count{color:var(--text3);text-align:right;font-family:'JetBrains Mono',monospace}
+
+/* 看板 Tab */
+.tabs{display:flex;gap:8px;margin:20px 0 4px;border-bottom:1px solid var(--border)}
+.tab-btn{background:none;border:none;border-bottom:2px solid transparent;padding:10px 14px;font-size:14px;
+  color:var(--text3);cursor:pointer;font-family:inherit}
+.tab-btn.active{color:var(--text);border-bottom-color:var(--accent)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+.freshness{font-size:12px;color:var(--text3);margin:10px 0 0}
+.empty-note{background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:14px 18px;font-size:14px;margin:16px 0}
+
+/* 列开关下拉 */
+.colmenu{position:relative}
+.colmenu-panel{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:10;background:var(--bg);
+  border:1px solid var(--border);border-radius:8px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.15);
+  max-height:320px;overflow-y:auto;min-width:160px}
+.colmenu.open .colmenu-panel{display:block}
+.colmenu label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text2);padding:3px 0;cursor:pointer;white-space:nowrap}
+
+/* 报告阅读页（叠加在 _FALLBACK_CSS 之上的少量补充） */
+.report-layout{max-width:820px;margin:0 auto;padding:0 var(--padding-x) 64px}
+.report-layout .backlink{display:inline-block;margin:20px 0 0;font-size:13px}
+.report-layout h1{font-size:26px;font-weight:600;letter-spacing:-.5px;margin:6px 0 4px}
+.report-body pre{background:var(--bg2);border-radius:8px;padding:14px 16px;overflow-x:auto;
+  font-family:'JetBrains Mono',monospace;font-size:13px;margin:14px 0}
+.report-body h1{font-size:22px;font-weight:600;margin:40px 0 12px}
+.siblings{max-width:820px;margin:0 auto;padding:0 var(--padding-x) 64px}
+.siblings h2{font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);
+  margin:32px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.siblings ul{list-style:none}
+.siblings li{padding:6px 0;border-bottom:1px solid var(--border);font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.siblings .kind{color:var(--text3);font-size:12px;white-space:nowrap}

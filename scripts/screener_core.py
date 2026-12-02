@@ -277,9 +277,16 @@ class TushareScreener:
         mask = ~df["name"].str.contains(r"\*ST|ST|PT|退市", na=False, regex=True)
         df = df[mask].copy()
 
-        # 1b. Exclude banks unless include_bank is True
-        if not cfg.include_bank:
-            df = df[df["industry"] != "银行"].copy()
+        # 1b. Exclude configured industries (default: 银行/保险/证券).
+        #    ``industry`` is the 同花顺 industry name from stock_basic, so the
+        #    filter is an exact-name match, not a substring match — "证券" must
+        #    not also swallow anything else. NaN industries are kept, because an
+        #    unknown industry is not evidence of being a financial.
+        excluded = set(cfg.exclude_industries)
+        if cfg.include_bank:
+            excluded.discard("银行")
+        if excluded:
+            df = df[~df["industry"].isin(excluded)].copy()
 
         # 2. Listing age >= min_listing_years
         #    ``list_date`` has no fuyao source, so the whole column arrives as
@@ -1199,6 +1206,11 @@ class TushareScreener:
         print("=== Tier 1: Bulk screening ===")
         bulk_df = self._tier1_bulk_data()
         print(f"  Universe: {len(bulk_df)} stocks")
+        excluded = set(self.config.exclude_industries)
+        if self.config.include_bank:
+            excluded.discard("银行")
+        if excluded:
+            print(f"  Excluded industries: {'、'.join(sorted(excluded))}")
 
         filtered = self._tier1_filter(bulk_df)
         print(f"  After filters: {len(filtered)} stocks "
@@ -1315,6 +1327,11 @@ def main():
                         help="Override maximum PE threshold")
     parser.add_argument("--min-gross-margin", type=float, default=None,
                         help="Override minimum gross margin (%%)")
+    parser.add_argument("--exclude-industries", type=str, default=None,
+                        help="Comma-separated industries to exclude "
+                             "(default: 银行,保险,证券). Pass \"\" to disable.")
+    parser.add_argument("--include-bank", action="store_true",
+                        help="Keep 银行 stocks (overrides the default exclusion)")
     parser.add_argument("--csv", type=str, default=None,
                         help="Export results to CSV file")
     parser.add_argument("--html", type=str, default=None,
@@ -1336,6 +1353,12 @@ def main():
         overrides["max_pe"] = args.max_pe
     if args.min_gross_margin is not None:
         overrides["min_gross_margin"] = args.min_gross_margin
+    if args.exclude_industries is not None:
+        overrides["exclude_industries"] = tuple(
+            s.strip() for s in args.exclude_industries.split(",") if s.strip()
+        )
+    if args.include_bank:
+        overrides["include_bank"] = True
 
     config = ScreenerConfig.from_dict(overrides) if overrides else ScreenerConfig()
 
